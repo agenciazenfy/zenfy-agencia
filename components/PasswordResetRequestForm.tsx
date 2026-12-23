@@ -3,10 +3,11 @@
 import Link from "next/link";
 import { useState } from "react";
 import { createRecoveryClient } from "@/lib/supabase/recovery";
+import { normalizeSiteUrl } from "@/config/site";
 import { SUPPORT_EMAIL_HREF } from "@/lib/contact";
 
 function productionOrigin() {
-  const configured = process.env.NEXT_PUBLIC_SITE_URL?.trim().replace(/\/$/, "");
+  const configured = normalizeSiteUrl(process.env.NEXT_PUBLIC_SITE_URL);
   if (configured && !configured.includes("localhost")) return configured;
   return typeof window !== "undefined" ? window.location.origin : configured || "";
 }

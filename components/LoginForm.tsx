@@ -2,11 +2,9 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 
 export default function LoginForm() {
-  const router = useRouter();
   const [msg,setMsg] = useState("");
   const [pending,setPending] = useState(false);
 
@@ -17,10 +15,23 @@ export default function LoginForm() {
     const fd = new FormData(e.currentTarget);
     const supabase = createClient();
     const { data,error } = await supabase.auth.signInWithPassword({ email:String(fd.get("email")), password:String(fd.get("password")) });
-    if (error || !data.user) { setPending(false); return setMsg("Não foi possível entrar. Confira e-mail, senha e confirmação do e-mail."); }
-    const { data:profile } = await supabase.from("profiles").select("role").eq("id",data.user.id).single();
-    router.replace(profile?.role === "admin" || profile?.role === "super_admin" ? "/admin/visao-geral" : "/cliente/dashboard");
-    router.refresh();
+    if (error || !data.user) {
+      setPending(false);
+      const code = (error as { code?: string } | null)?.code ?? "";
+      const text = (error?.message ?? "").toLowerCase();
+      if (code === "email_not_confirmed" || text.includes("not confirmed"))
+        return setMsg("Seu e-mail ainda não foi confirmado. Abra o link que enviamos para o seu e-mail (veja também o spam) e tente de novo.");
+      if (code === "invalid_credentials" || text.includes("invalid login"))
+        return setMsg("E-mail ou senha incorretos.");
+      return setMsg(`Não foi possível entrar agora${error?.message ? ` (${error.message})` : ""}. Tente de novo em instantes.`);
+    }
+    const { data:profile } = await supabase.from("profiles").select("role").eq("id",data.user.id).maybeSingle();
+    if (!profile) {
+      setPending(false);
+      return setMsg("Sua conta entrou, mas ainda não tem perfil no sistema. Fale com o suporte da Zenfy.");
+    }
+    // Navegação completa: garante que o servidor já receba o login novo.
+    window.location.assign(profile.role === "admin" || profile.role === "super_admin" ? "/admin/visao-geral" : "/cliente/dashboard");
   }
 
   return (

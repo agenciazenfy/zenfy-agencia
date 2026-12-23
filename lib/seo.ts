@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000").replace(/\/$/, "");
+import { siteConfig } from "@/config/site";
+export const SITE_URL = siteConfig.url;
 export const SITE_NAME = "Zenfy";
 export const COMPANY_NAME = "Companhia A & P";
 

@@ -16,6 +16,18 @@ const digitsOnly = (value?: string) => {
 
 const vercelProductionUrl = process.env.VERCEL_PROJECT_PRODUCTION_URL;
 
+/** Aceita "meusite.com", "https://meusite.com/" etc. Endereço inválido → undefined. */
+export const normalizeSiteUrl = (value?: string) => {
+  let v = clean(value);
+  if (!v) return undefined;
+  if (!/^https?:\/\//i.test(v)) v = `https://${v.replace(/^\/+/, "")}`;
+  try {
+    return new URL(v).origin;
+  } catch {
+    return undefined;
+  }
+};
+
 export const siteConfig = {
   name: "Zenfy Soluções Digitais",
   shortName: "Zenfy",
@@ -29,7 +41,7 @@ export const siteConfig = {
     "A Zenfy Soluções Digitais, de Cascavel (PR), une marketing estratégico, tecnologia, desenvolvimento de sites e sistemas, inteligência artificial e automação em estratégias personalizadas para o crescimento da sua empresa.",
   /** Usado apenas no servidor (metadados, sitemap, dados estruturados). */
   url:
-    clean(process.env.NEXT_PUBLIC_SITE_URL)?.replace(/\/$/, "") ??
+    normalizeSiteUrl(process.env.NEXT_PUBLIC_SITE_URL) ??
     (vercelProductionUrl ? `https://${vercelProductionUrl}` : "http://localhost:3000"),
   locale: "pt_BR",
   location: {
